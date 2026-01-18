@@ -1,0 +1,64 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  properties Property[]
+}
+
+model Property {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  address             String?
+  hostVoiceSample     String    @db.Text
+  autoSendEnabled     Boolean   @default(false)
+  autoSendThreshold   Int       @default(80)
+  createdAt           DateTime  @default(now())
+  faqs                Faq[]
+  messages            Message[]
+}
+
+model Faq {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  category   String
+  question   String
+  answer     String   @db.Text
+  createdAt  DateTime @default(now())
+  
+  @@index([propertyId])
+}
+
+model Message {
+  id                String    @id @default(cuid())
+  propertyId        String
+  property          Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  guestName         String
+  guestEmail        String?
+  guestMessage      String    @db.Text
+  aiResponse        String?   @db.Text
+  finalResponse     String?   @db.Text
+  status            String    @default("new")
+  confidenceScore   Int?
+  autoSent          Boolean   @default(false)
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+  
+  @@index([propertyId, status])
+  @@index([createdAt])
+}
